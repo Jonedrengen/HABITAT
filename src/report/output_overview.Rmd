@@ -23,7 +23,9 @@ read_csv_return_df <- function(file_path) {
 ```
 
 ## Run overview
+
 _________
+
 ### Run details
 
 ```{r model_run}
@@ -56,7 +58,7 @@ kable_data <- data.frame(
   )
 
 knitr::kable(kable_data,
-             col.names = c("Training isolates", "Test isolates", "Latent classes", "MGE features"),
+             col.names = c("Training isolates", "Test isolates", "Latent classes", "Features"),
              caption = "`model inputs`"
              )
 ```
@@ -89,7 +91,9 @@ knitr::kable(merged_fc,
 ```
 
 ## Results
+
 _________
+
 ### Predicted animal-origin probabilities
 
 ```{r predhist, out.width='90%', fig.align='center'}
@@ -106,22 +110,18 @@ if (length(files) > 0) {
 
 ```{r zoonotic}
 zoonotic_frac <- read_csv_return_df(file.path(results_dir, "more_results", "zoonotic_frac_summary.csv"))
-if (nrow(zoonotic_frac) > 0) {
-  summary <- data.frame(n_human = zoonotic_frac$n_human_test,
-                        fzec_prop = zoonotic_frac$fzec_prop_cut0.80,
-                        fzec_frac_mean = round(zoonotic_frac$zoonotic_frac_mean,3),
-                        ci_low = round(zoonotic_frac$zoonotic_frac_ci_2.5,3),
-                        ci_high = round(zoonotic_frac$zoonotic_frac_ci_97.5,3))
-  knitr::kable(summary,
-               col.names = c("Human-source test isolates",
-                             "Proportion above 80% animal probability",
-                             "Mean animal-origin probability",
-                             "95% credible interval: lower",
-                             "95% credible interval: upper"),
-               caption = "`zoonotic fraction`")
-} else {
-  warning("zoonotic fraction has no rows")
-}
+summary <- data.frame(n_human = zoonotic_frac$n_human_test,
+                      fzec_prop = zoonotic_frac$fzec_prop_cut0.80,
+                      fzec_frac_mean = round(zoonotic_frac$zoonotic_frac_mean,3),
+                      ci_low = round(zoonotic_frac$zoonotic_frac_ci_2.5,3),
+                      ci_high = round(zoonotic_frac$zoonotic_frac_ci_97.5,3))
+knitr::kable(summary,
+              col.names = c("Human-source test isolates",
+                            "Proportion above 80% animal probability",
+                            "Mean animal-origin probability",
+                            "95% credible interval: lower",
+                            "95% credible interval: upper"),
+              caption = "`zoonotic fraction`")
 ```
 
 ## Model convergence

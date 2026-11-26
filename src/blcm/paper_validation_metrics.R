@@ -44,6 +44,7 @@ run_paper_metrics <- function(input_data, pred_scores_raw, temp_dir = NULL) {
   # this function takes in class input and prediction scores, to compute metrics
   class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
   test_data_indices <- which(input_data[[config$DATA_META$training_column_name]] == 0)
+  train_data_indices <- which(input_data[[config$DATA_META$training_column_name]] == 1)
 
   truth_matrix <- matrix(NA, nrow = nrow(input_data), ncol = length(class_column_names))
   truth_matrix <- input_data[test_data_indices, class_column_names]
