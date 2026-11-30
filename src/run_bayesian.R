@@ -28,6 +28,8 @@ source(file.path(root, "blcm", "jags_data.R"))
 source(file.path(root, "blcm", "run_model.R"))
 source(file.path(root, "blcm", "post_run_analysis.R"))
 source(file.path(root, "blcm", "plotting.R"))
+source(file.path(root, "blcm", "paper_validation_metrics.R"))
+
 
 #start time for runtime calculation
 start_time <- Sys.time()
@@ -186,6 +188,13 @@ zoonotic_frac_summary <- tryCatch({
     zoonotic_summary
 }, error = function(e) {
     stop("Error generating zoonotic fraction summary: ", conditionMessage(e))
+})
+
+validation_metrics <- tryCatch({
+  metrics <- generate_paper_metrics(input_data, pred_scores, output_dirs$temp)
+  write.csv(metrics, file.path(output_dirs$temp, "validation_metrics.csv"), row.names = TRUE)
+}, error = function(e) {
+  warning("Error generating validation metrics: ", conditionMessage(e))
 })
 
 

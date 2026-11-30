@@ -22,13 +22,15 @@ f1 <- function(true_source_vect, pred_source_vect) {
 }
 
 brier <- function(true, pred) {
-  brier_score <- yardstick::brier_class_vec(truth = true, estimate = pred)
+  brier_score <- yardstick::brier_class_vec(truth = true, 
+                                            estimate = pred)
   return(brier_score)
 }
 
 #TODO: make a confusion matrix?
 confusion_matrix <- function(true, pred) {
-  cm <- yardstick::conf_mat_vec(truth = true, estimate = pred)
+  data <- data.frame(truth = true, estimate = pred)
+  cm <- yardstick::conf_mat_vec(data, truth = true, estimate = pred)
   return(cm)
 }
 
@@ -37,17 +39,23 @@ confusion_matrix <- function(true, pred) {
 # 1. accuracy for human vs animal
 # 2. accuracy for specific classes
 
-#utils
 
 #wrapper for metrics
-run_paper_metrics <- function(input_data, pred_scores_raw, temp_dir = NULL) {
+generate_paper_metrics <- function(input_data, pred_scores_raw, temp_dir = NULL) {
   # this function takes in class input and prediction scores, to compute metrics
   class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
   test_data_indices <- which(input_data[[config$DATA_META$training_column_name]] == 0)
   train_data_indices <- which(input_data[[config$DATA_META$training_column_name]] == 1)
 
-  truth_matrix <- matrix(NA, nrow = nrow(input_data), ncol = length(class_column_names))
-  truth_matrix <- input_data[test_data_indices, class_column_names]
+  metrics <- list(brier = integer(),
+                  f1 = character()
+                  )
 
+  truth_matrix <- input_data[test_data_indices, class_column_names]
+  pred_matrix <- pred_scores_raw[, class_column_names, drop = FALSE]
+
+  metrics$brier <- brier(truth_matrix, pred_matrix)
+
+  return(metrics)
 }
 

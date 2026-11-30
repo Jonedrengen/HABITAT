@@ -22,9 +22,7 @@ read_csv_return_df <- function(file_path) {
 }
 ```
 
-## Run overview
-
-_________
+## Run overview___________________________________
 
 ### Run details
 
@@ -90,9 +88,7 @@ knitr::kable(merged_fc,
              col.names = c("Feature", "test count", "test proportion", "train count", "train proportion"))
 ```
 
-## Results
-
-_________
+## Results___________________________________
 
 ### Predicted animal-origin probabilities
 
