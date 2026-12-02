@@ -2,6 +2,8 @@
 summarize_rhat <- function(bugs_summary_table) {
     # summarize Rhat for pi and p rows
     # input: 
+    if (is.null(bugs_summary_table)) stop("No bugs_summary table for rhat")
+    if (nrow(bugs_summary_table) == 0) stop("Empty bugs summary table for rhat")
     pi_and_p_rows <- bugs_summary_table[grep("^(pi|p)\\[", rownames(bugs_summary_table)), "Rhat"]
     rhat_summary_table <- summary(pi_and_p_rows)
     
@@ -12,6 +14,10 @@ summarize_rhat <- function(bugs_summary_table) {
                                thirdQ = round(rhat_summary_table[["3rd Qu."]], 5),
                                max = round(rhat_summary_table[["Max."]], 5))
     
+    for (i in 1:ncol(rhat_summary)) {
+        if (rhat_summary[1,i] > 1.1) warning("Rhat above 1.1 for column: ", i)
+    }
+
     return(rhat_summary)
 }
 

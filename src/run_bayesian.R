@@ -191,8 +191,14 @@ zoonotic_frac_summary <- tryCatch({
 })
 
 validation_metrics <- tryCatch({
-  metrics <- generate_paper_metrics(input_data, pred_scores, output_dirs$temp)
-  write.csv(metrics, file.path(output_dirs$temp, "validation_metrics.csv"), row.names = TRUE)
+  metrics <- generate_paper_metrics(input_data = input_data, 
+                                    pred_scores_raw = pred_scores, 
+                                    config = config, 
+                                    temp_dir = output_dirs$temp)
+
+  write.csv(metrics, file.path(output_dirs$temp, "validation_metrics.csv"), row.names = FALSE)
+  #write.csv(metrics$confusion$table, file.path(output_dirs$temp, "confusion_matrix.csv"), row.names = FALSE)
+  metrics
 }, error = function(e) {
   warning("Error generating validation metrics: ", conditionMessage(e))
 })
@@ -204,7 +210,6 @@ print("Generating prediction score histograms...")
 generate_histograms(pred_scores_summary = pred_scores_summary, plots_dir = output_dirs$plots)
 
 
-print("Analysis complete. Rendering report...")
 print(sprintf("Outputs: %s", output_dirs$root))
 end_time <- Sys.time()
 time_passed <- round(difftime(end_time, start_time, units = "mins"), digits = 2)

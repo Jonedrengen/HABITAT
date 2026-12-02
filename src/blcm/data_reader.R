@@ -66,12 +66,6 @@ validate_ANALYSIS <- function(raw_input_data, analysis_params) {
     }
 }
 
-validate_config <- function(raw_input_data = NULL, config) {
-    validate_JAGS_DATA(config$JAGS_DATA)
-    validate_config_sections(config)
-    validate_DATA_META(config$DATA_META)
-    validate_ANALYSIS(raw_input_data, config$ANALYSIS)
-}
 
 validate_column_names <- function(raw_input_data) {
     if (anyDuplicated(names(raw_input_data))) {
@@ -120,8 +114,8 @@ validate_class_columns <- function(raw_input_data, class_column_prefix) {
 
     # check each row has at least one positive class
     for (row in 1:nrow(class_columns)) {
-        if (sum(class_columns[row, ]) == 0) {
-            stop("Row has no class positives. Make sure a source is specified with `1`")
+        if (sum(class_columns[row, ]) != 1) {
+            stop("every row in class columns must only have only one positive '1'")
         }
     }
     
@@ -129,9 +123,8 @@ validate_class_columns <- function(raw_input_data, class_column_prefix) {
 
 validate_feature_columns <- function(raw_input_data, feature_column_prefix) {
     feature_col_names <- grep(paste0("^", feature_column_prefix), colnames(raw_input_data))
-    if (length(feature_col_names) == 0) {
-        stop("No feature columns found.")
-    }
+    if (length(feature_col_names) == 0) stop("No feature columns found using:", feature_column_prefix)
+
     feature_columns <- raw_input_data[, feature_col_names, drop = FALSE]
     for (feature_col in feature_columns) {
         if (!(all(feature_col == 0 | feature_col == 1))) {
@@ -144,7 +137,16 @@ validate_feature_columns <- function(raw_input_data, feature_column_prefix) {
 #### main functions for data handling ######
 #############################################
 
+validate_config <- function(raw_input_data = NULL, config) {
+
+    validate_JAGS_DATA(config$JAGS_DATA)
+    validate_config_sections(config)
+    validate_DATA_META(config$DATA_META)
+    validate_ANALYSIS(raw_input_data, config$ANALYSIS)
+}
+
 validate_data <- function(raw_input_data, config) {
+    if (is.null(raw_input_data) | nrow(raw_input_data) == 0) stop("No input data")
     validate_config(raw_input_data, config)
     validate_column_names(raw_input_data)
     validate_sample_ids(raw_input_data, config$DATA_META$id_column_name)
