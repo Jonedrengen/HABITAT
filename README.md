@@ -51,13 +51,18 @@ DATA_META:
   feature_column_prefix : "some_prefix"             # default: "FE_"
 ```
 
-`ANALYSIS.groups` sets the host groups used in summaries and plots. Each entry is a substring that identifies columns:
-
+`ANALYSIS.groups` sets the host groups.
+- **There are only two main groups:** 
+-- `human` and `meat`
+- **Subgroups:** 
+-- at least 1 subgroup for each main group.
+-- all class column headers, containing a subfix, will be grouped
+-- **warning:** columns like `CL_chicken` and `CL_not_chicken` will both group to `chicken`
 ```yaml
   ANALYSIS:
     groups: 
-      human:        # human group
-        - "human"    # columns containing "human" grouped to 'human'
+      human:        # human group 
+        - "human"    # CL_human_hos and CL_human_mili -> 'human' group
       meat:         # meat group
         - "chicken"  # columns containing "chicken" grouped to 'meat'
         - "pork"     # columns containing "pork" grouped to 'meat'
