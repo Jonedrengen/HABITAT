@@ -209,13 +209,21 @@ print("Generating prediction score histograms...")
 #generate histograms for the prediction scores summary
 generate_histograms(pred_scores_summary = pred_scores_summary, plots_dir = output_dirs$plots)
 
+###############################
+###### Main process over ######
+###############################
 
 print(sprintf("Outputs: %s", output_dirs$root))
-end_time <- Sys.time()
-time_passed <- round(difftime(end_time, start_time, units = "mins"), digits = 2)
-time_message <- sprintf("Runtime: %.2f min", time_passed)
-print(time_message)
-write.csv(data.frame(time_passed = time_passed), file.path(output_dirs$temp, "runtime.csv"), row.names = FALSE)
+tryCatch({
+    end_time <- Sys.time()
+    time_passed <- round(difftime(end_time, start_time, units = "mins"), digits = 2)
+    time_message <- sprintf("Runtime: %.2f min", time_passed)
+    print(time_message)
+    write.csv(data.frame(time_passed = time_passed), file.path(output_dirs$temp, "runtime.csv"), row.names = FALSE)
+}, error = function(e) {
+    warning("Error calculating runtime: ", conditionMessage(e))
+})
+
 
 tryCatch(
     {
