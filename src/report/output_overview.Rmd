@@ -10,16 +10,6 @@ params:
 knitr::opts_chunk$set(echo = FALSE)
 results_dir <- file.path(params$output_dir, "results")
 temp_dir <- file.path(params$output_dir, "temp")
-
-
-#function to read csv and return df
-read_csv_return_df <- function(file_path) {
-  if(!file.exists(file_path)) {
-    warning("File not found: ", basename(file_path))
-    return(data.frame(NULL))
-  }
-  data.frame(read.csv(file_path))
-}
 ```
 
 ## Run overview___________________________________
@@ -29,8 +19,8 @@ read_csv_return_df <- function(file_path) {
 ```{r model_run}
 model_run_name <- basename(params$output_dir)
 model_run_date <- Sys.Date()
-model_size <- read_csv_return_df(file.path(temp_dir, "model_size.csv"))
-model_runtime <- read_csv_return_df(file.path(temp_dir, "runtime.csv"))
+model_size <- read.csv(file.path(temp_dir, "model_size.csv"))
+model_runtime <- read.csv(file.path(temp_dir, "runtime.csv"))
 model_run_info <- data.frame(run_name = model_run_name,
                              date = model_run_date,
                              model_size = model_size$size,
@@ -56,8 +46,8 @@ if (nrow(scores) > 0) {
 ```
 
 ```{r feature_counts}
-test_fc <- read_csv_return_df(file.path(temp_dir, "test_feature_counts.csv"))
-train_fc <- read_csv_return_df(file.path(temp_dir, "training_feature_counts.csv"))
+test_fc <- read.csv(file.path(temp_dir, "test_feature_counts.csv"))
+train_fc <- read.csv(file.path(temp_dir, "training_feature_counts.csv"))
 merged_fc <- left_join(test_fc, train_fc, by = "feature")
 knitr::kable(merged_fc, 
              caption = "`features counts and proportions`",
@@ -77,7 +67,7 @@ if (length(files) > 0) {
 ```
 
 ```{r human_zoonotic}
-zoonotic_frac <- read_csv_return_df(file.path(results_dir, "more_results", "zoonotic_frac_summary.csv"))
+zoonotic_frac <- read.csv(file.path(results_dir, "more_results", "zoonotic_frac_summary.csv"))
 summary <- data.frame(n_human = zoonotic_frac$n_human_test,
                       fzec_prop = zoonotic_frac$fzec_prop_cut0.80,
                       fzec_frac_mean = round(zoonotic_frac$zoonotic_frac_mean,3),
@@ -95,7 +85,7 @@ knitr::kable(summary,
 ## Model convergence
 
 ```{r r_hat}
-rhat_summary <- read_csv_return_df(file.path(temp_dir, "rhat_summary.csv"))
+rhat_summary <- read.csv(file.path(temp_dir, "rhat_summary.csv"))
 knitr::kable(rhat_summary, caption = "`R-hat summary - should be < 1.1`")
 ```
 
@@ -114,10 +104,10 @@ knitr::kable(jags_parameters, caption = "`jags parameters`")
 ```
 
 ```{r inputs}
-training <- read_csv_return_df(file.path(temp_dir, "training_data.csv"))
-testing <- read_csv_return_df(file.path(temp_dir, "test_data.csv"))
-features <- read_csv_return_df(file.path(temp_dir, "feature_matrix.csv"))
-classes <- read_csv_return_df(file.path(temp_dir, "class_matrix.csv"))
+training <- read.csv(file.path(temp_dir, "training_data.csv"))
+testing <- read.csv(file.path(temp_dir, "test_data.csv"))
+features <- read.csv(file.path(temp_dir, "feature_matrix.csv"))
+classes <- read.csv(file.path(temp_dir, "class_matrix.csv"))
 
 kable_data <- data.frame(
   n_train = nrow(training),
