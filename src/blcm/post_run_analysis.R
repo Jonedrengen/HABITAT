@@ -1,26 +1,4 @@
 
-summarize_rhat <- function(bugs_summary_table) {
-    # summarize Rhat for pi and p rows
-    # input: 
-    if (is.null(bugs_summary_table)) stop("No bugs_summary table for rhat")
-    if (nrow(bugs_summary_table) == 0) stop("Empty bugs summary table for rhat")
-    pi_and_p_rows <- bugs_summary_table[grep("^(pi|p)\\[", rownames(bugs_summary_table)), "Rhat"]
-    rhat_summary_table <- summary(pi_and_p_rows)
-    
-    rhat_summary <- data.frame(min = round(rhat_summary_table[["Min."]], 5),
-                               firstQ = round(rhat_summary_table[["1st Qu."]], 5),
-                               median = round(rhat_summary_table[["Median"]], 5),
-                               mean = round(rhat_summary_table[["Mean"]], 5),
-                               thirdQ = round(rhat_summary_table[["3rd Qu."]], 5),
-                               max = round(rhat_summary_table[["Max."]], 5))
-    
-    for (i in 1:ncol(rhat_summary)) {
-        if (rhat_summary[1,i] > 1.1) warning("Rhat above 1.1 for column: ", i)
-    }
-
-    return(rhat_summary)
-}
-
 group_column_names_by_host_group <- function(column_names, groups) {
     # group column headers by host type
     # input:  column_names = c("Cl_human_CL1", "Cl_human_CL2", "Cl_chicken_CL1", "Cl_chicken_CL2", "Cl_pork_CL1")
@@ -96,6 +74,27 @@ generate_isolate_source <- function(input_data, test_data_indices, config) {
         }
     }
     return(isolate_source)
+}
+
+write_host_mappings <- function(input_data = NULL, config = NULL, temp_dir = NULL) {
+    grouped_columns <- group_column_names_by_host_group(colnames(input_data), config$ANALYSIS$groups)
+    host_indices <- map_hosts_to_class_column_indices(input_data = input_data, config = config)
+    
+    if (!is.null(temp_dir)) {
+        write.csv(unlist(grouped_columns), file = file.path(temp_dir, "grouped_columns.csv"))
+        
+        class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
+        hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
+        host_column <- data.frame(host = character(), col = character())
+        for (i in seq_along(host_indices)) {
+            for (index in host_indices[[i]]) {
+                message(sprintf("mapping col: %s", class_column_names[index]), " to host: ", hosts[i])
+                host_column <- rbind(host_column, data.frame(host = hosts[i], col = class_column_names[index]))
+            }
+        }
+        write.csv(host_column, file.path(temp_dir, "host_to_col_names.csv"), row.names = FALSE)
+    }
+    invisible(host_indices)
 }
 
 generate_pred_scores_raw <- function(input_data, eta_samples, config) {
@@ -259,25 +258,26 @@ generate_zoonotic_frac_summary <- function(ci_fzec_results, animal_prob_mcmc) {
     return(zoonotic_frac_summary)
 }
 
-write_host_mappings <- function(input_data = NULL, config = NULL, temp_dir = NULL) {
-    grouped_columns <- group_column_names_by_host_group(colnames(input_data), config$ANALYSIS$groups)
-    host_indices <- map_hosts_to_class_column_indices(input_data = input_data, config = config)
+summarize_rhat <- function(bugs_summary_table) {
+    # summarize Rhat for pi and p rows
+    # input: 
+    if (is.null(bugs_summary_table)) stop("No bugs_summary table for rhat")
+    if (nrow(bugs_summary_table) == 0) stop("Empty bugs summary table for rhat")
+    pi_and_p_rows <- bugs_summary_table[grep("^(pi|p)\\[", rownames(bugs_summary_table)), "Rhat"]
+    rhat_summary_table <- summary(pi_and_p_rows)
     
-    if (!is.null(temp_dir)) {
-        write.csv(unlist(grouped_columns), file = file.path(temp_dir, "grouped_columns.csv"))
-        
-        class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
-        hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
-        host_column <- data.frame(host = character(), col = character())
-        for (i in seq_along(host_indices)) {
-            for (index in host_indices[[i]]) {
-                message(sprintf("mapping col: %s", class_column_names[index]), " to host: ", hosts[i])
-                host_column <- rbind(host_column, data.frame(host = hosts[i], col = class_column_names[index]))
-            }
-        }
-        write.csv(host_column, file.path(temp_dir, "host_to_col_names.csv"), row.names = FALSE)
+    rhat_summary <- data.frame(min = round(rhat_summary_table[["Min."]], 5),
+                               firstQ = round(rhat_summary_table[["1st Qu."]], 5),
+                               median = round(rhat_summary_table[["Median"]], 5),
+                               mean = round(rhat_summary_table[["Mean"]], 5),
+                               thirdQ = round(rhat_summary_table[["3rd Qu."]], 5),
+                               max = round(rhat_summary_table[["Max."]], 5))
+    
+    for (i in 1:ncol(rhat_summary)) {
+        if (rhat_summary[1,i] > 1.1) warning("Rhat above 1.1 for column: ", i)
     }
-    invisible(host_indices)
+
+    return(rhat_summary)
 }
 
 
