@@ -240,11 +240,12 @@ tryCatch({
 
 tryCatch(
     {
+        report_output_dir <- normalizePath(output_dirs$root, mustWork = TRUE)
         rmarkdown::render(
             input = file.path(root, "report", "output_overview.Rmd"),
             output_file = "overview.pdf",
-            output_dir = output_dirs$root,
-            params = list(output_dir = normalizePath(output_dirs$root))
+            output_dir = report_output_dir,
+            params = list(output_dir = report_output_dir)
         )
         print("Report rendered.")
     },
