@@ -38,6 +38,7 @@ generate_metrics <- function(truth, probabilities, config, temp_dir = NULL) {
   print("f1 score, higher is better. precision/recall. human example; ")
   print("precision = human_pred/human_true, recall = human_input/human_pred)")
   print(sprintf("f1: %f", f1))
+
   
   return(NULL)
 }

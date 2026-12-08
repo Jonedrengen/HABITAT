@@ -192,15 +192,16 @@ zoonotic_frac_summary <- tryCatch({
 
 tryCatch({
     class_columns <- get_prefixed_columns(input_data, config$DATA_META$class_column_prefix, config$DATA_META$training_column_name, which = "test")
+    hosts <- map_columns_to_groups(colnames(class_columns), config$ANALYSIS$groups)
     prediction_scores <- get_prefixed_columns(pred_scores, config$DATA_META$class_column_prefix)
     generate_metrics(truth = class_columns,
                      probabilities = prediction_scores,
                      config = config,
                      temp_dir = output_dirs$temp)
+
+    # TODO: Aggregate truth and prediction probabilities by host and group, then generate metrics for each level.
     
-    
-        
-  print("metrics done")
+    print("metrics done")
 }, error = function(e) {
   warning("Error generating validation metrics: ", conditionMessage(e))
 })

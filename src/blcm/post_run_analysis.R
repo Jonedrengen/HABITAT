@@ -1,49 +1,24 @@
 
-group_column_names_by_host_group <- function(column_names, groups) {
-    # group column headers by host type
-    # input:  column_names = c("Cl_human_CL1", "Cl_human_CL2", "Cl_chicken_CL1", "Cl_chicken_CL2", "Cl_pork_CL1")
-    #         groups = list(human = "human", meat = c("chicken", "pork"))
-    # output: list(human = c("Cl_human_CL1", "Cl_human_CL2"),
-    #              meat = c("Cl_chicken_CL1", "Cl_chicken_CL2", "Cl_pork_CL1"))
-    # Iterate over column_headers, then iterate over groups and see if an identifier matches the column header, if so, assign the column_header to that group
-    grouped_column_headers <- list(human = character(),
-                                   meat = character())
-    
-    for (column in column_names) {
-        column_header <- column[1]
-        # Check each group to see if the column header matches any of the group's identifiers
-        for (group_name in names(groups)) {
-            for (id in groups[[group_name]]) {
-                if (grepl(id, column_header, ignore.case = TRUE)) {
-                    grouped_column_headers[[group_name]] <- c(grouped_column_headers[[group_name]], column_header)
-                }
+map_columns_to_groups <- function(column_names, groups) {
+    # column_names: c("human_1", "chicken_1")
+    # groups: list(human = c("human"), meat = c("chicken", "pork"))
+    # returns a data frame mapping columns to groups and hosts (group, host, col, col_index)
+    mapping <- data.frame(group = character(), host = character(),
+                          col = character(), col_index = integer())
+
+    for (group_name in names(groups)) {
+        for (host in groups[[group_name]]) {
+            indices <- which(grepl(tolower(host), tolower(column_names), fixed = TRUE))
+            if (length(indices) > 0) {
+                mapping <- rbind(mapping, data.frame(group = group_name, host = host,
+                                                     col = column_names[indices], col_index = indices))
             }
         }
     }
 
-    # Returns a named list (like a dict): each group name (human, meat) maps to its matching column names (like Cl_human_CL1).
-    return(grouped_column_headers)
-}
-
-
-map_hosts_to_class_column_indices <- function(input_data, config) {
-    # might look like (should probably be more robust or readable):
-    # input:    cols[Cl_human_CL1, Cl_human_CL2, Cl_chicken_CL1,CL_chicken_CL2, Cl_pork_CL1]
-    # output:   list(human = c(1,2), chicken = c(3,4), pork = c(5))
-    
-    #TODO: rewrite this to be more robust or readable
-    class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
-    hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
-
-    #get indices of class columns corresponding to each host
-    host_to_col_indices <- lapply(hosts, function(host) {
-        which(grepl(tolower(host), tolower(class_column_names), fixed = TRUE))
-    })
-
-    #name the list elements with the host names
-    names(host_to_col_indices) <- hosts
-
-    return(host_to_col_indices)
+    mapping <- mapping[order(match(mapping$group, names(groups)), mapping$col_index), , drop = FALSE]
+    rownames(mapping) <- NULL
+    return(mapping)
 }
 
 # returns a vector with host assignments for each test data isolate (like: "human", "chicken", "pork")
@@ -77,25 +52,13 @@ generate_isolate_source <- function(input_data, test_data_indices, config) {
 }
 
 write_host_mappings <- function(input_data = NULL, config = NULL, temp_dir = NULL) {
-    grouped_columns <- group_column_names_by_host_group(colnames(input_data), config$ANALYSIS$groups)
-    host_indices <- map_hosts_to_class_column_indices(input_data = input_data, config = config)
+    class_columns <- get_prefixed_columns(input_data, config$DATA_META$class_column_prefix)
+    host_indices <- map_columns_to_groups(colnames(class_columns), config$ANALYSIS$groups)
+    hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
+    host_indices <- host_indices[order(match(host_indices$host, hosts), host_indices$col_index), , drop = FALSE]
     
     if (!is.null(temp_dir)) {
-        grouped_columns <- stack(grouped_columns)
-        names(grouped_columns) <- c("group", "col")
-        write.csv(grouped_columns, file = file.path(temp_dir, "grouped_columns.csv"))
-
-        
-        class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
-        hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
-        host_column <- data.frame(host = character(), col = character())
-        for (i in seq_along(host_indices)) {
-            for (index in host_indices[[i]]) {
-                message(sprintf("mapping col: %s", class_column_names[index]), " to host: ", hosts[i])
-                host_column <- rbind(host_column, data.frame(host = hosts[i], col = class_column_names[index]))
-            }
-        }
-        write.csv(host_column, file.path(temp_dir, "host_to_col_names.csv"), row.names = FALSE)
+        write.csv(host_indices, file.path(temp_dir, "host_mappings.csv"), row.names = FALSE)
     }
     invisible(host_indices)
 }
@@ -127,18 +90,20 @@ generate_pred_scores_raw <- function(input_data, eta_samples, config) {
 
 #placeholder for future code
 generate_pred_scores <- function(input_data, pred_scores, features, test_data_indices, config) {
-    grouped_column_headers <- group_column_names_by_host_group(column_names = colnames(pred_scores), groups = config$ANALYSIS$groups)
+    grouped_column_headers <- map_columns_to_groups(colnames(pred_scores), config$ANALYSIS$groups)
+    human_columns <- grouped_column_headers$col[grouped_column_headers$group == "human"]
+    meat_columns <- grouped_column_headers$col[grouped_column_headers$group == "meat"]
     isolate_source <- generate_isolate_source(input_data, test_data_indices, config)
 
     pred_scores_summary <- data.frame(
         pred_scores,
         isolate_source  = isolate_source,
-        human_pred      = rowSums(pred_scores[, grouped_column_headers$human, drop = FALSE]),
-        meat_pred       = rowSums(pred_scores[, grouped_column_headers$meat, drop = FALSE]),
-        Human_class     = ifelse(rowSums(pred_scores[, grouped_column_headers$human, drop = FALSE]) >= 0.8, 1, 0),
-        Indeterminate   = ifelse(rowSums(pred_scores[, grouped_column_headers$human, drop = FALSE]) < 0.8 & rowSums(pred_scores[, grouped_column_headers$meat, drop = FALSE]) < 0.8, 1, 0),
-        Meat_class      = ifelse(rowSums(pred_scores[, grouped_column_headers$meat, drop = FALSE]) >= 0.8, 1, 0),
-        other_pred      = rowSums(pred_scores[, !(colnames(pred_scores) %in% c(grouped_column_headers$meat, grouped_column_headers$human)), drop = FALSE]),
+        human_pred      = rowSums(pred_scores[, human_columns, drop = FALSE]),
+        meat_pred       = rowSums(pred_scores[, meat_columns, drop = FALSE]),
+        Human_class     = ifelse(rowSums(pred_scores[, human_columns, drop = FALSE]) >= 0.8, 1, 0),
+        Indeterminate   = ifelse(rowSums(pred_scores[, human_columns, drop = FALSE]) < 0.8 & rowSums(pred_scores[, meat_columns, drop = FALSE]) < 0.8, 1, 0),
+        Meat_class      = ifelse(rowSums(pred_scores[, meat_columns, drop = FALSE]) >= 0.8, 1, 0),
+        other_pred      = rowSums(pred_scores[, !(colnames(pred_scores) %in% c(meat_columns, human_columns)), drop = FALSE]),
         features[test_data_indices, , drop = FALSE]
     )
     return(pred_scores_summary)
@@ -154,7 +119,12 @@ generate_CIs_FZEC_pred_scores <- function(input_data, pred_scores_summary, test_
     # P(class j | MGE profile, p, pi) at iteration m. 
     # Summing within host and taking quantiles across draws generates credible intervals
     
-    species_list <- map_hosts_to_class_column_indices(input_data = input_data, config = config)
+    #TODO: some redundancy here; maybe try to just use map_columns_to_groups() output
+    class_columns <- get_prefixed_columns(input_data, config$DATA_META$class_column_prefix)
+    host_indices <- map_columns_to_groups(colnames(class_columns), config$ANALYSIS$groups)
+    hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
+    species_list <- lapply(hosts, function(host) unique(host_indices$col_index[host_indices$host == host]))
+    names(species_list) <- hosts
     human_classes <- unlist(species_list[config$ANALYSIS$groups$human])
     animal_classes <- unlist(species_list[config$ANALYSIS$groups$meat])
 
