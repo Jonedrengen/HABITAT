@@ -12,16 +12,13 @@ matrix_to_truth_factor <- function(class_matrix) {
 }
 
 #wrapper for metrics
-generate_paper_metrics <- function(input_data, pred_scores_raw, config, temp_dir = NULL) {
+generate_metrics <- function(truth, probabilities, config, temp_dir = NULL) {
   # this function takes in class input and prediction scores, to compute metrics
 
-  class_colums <- input_data[input_data[[config$DATA_META$training_column_name]] == 0, grep(config$DATA_META$class_column_prefix, colnames(input_data))]
-  prediction_scores <- pred_scores_raw[, grep(config$DATA_META$class_column_prefix, colnames(pred_scores_raw))]
-  
   tryCatch({
     print("factoring truth_matrix, making pred_matrix leveled with truth_matrix_headers, getting predicted class and factoring predicted class")
-    truth_matrix <- matrix_to_truth_factor(class_colums)
-    prediction_matrix <- as.matrix(prediction_scores[, levels(truth_matrix)])
+    truth_matrix <- matrix_to_truth_factor(truth)
+    prediction_matrix <- as.matrix(probabilities[, levels(truth_matrix)])
     predicted_class <- colnames(prediction_matrix)[max.col(prediction_matrix, ties.method = "first")]
     predicted_class_factored <- factor(predicted_class, levels = levels(truth_matrix))
   }, error = function(e) {
@@ -41,7 +38,7 @@ generate_paper_metrics <- function(input_data, pred_scores_raw, config, temp_dir
   print("f1 score, higher is better. precision/recall. human example; ")
   print("precision = human_pred/human_true, recall = human_input/human_pred)")
   print(sprintf("f1: %f", f1))
-
+  
   return(NULL)
 }
 

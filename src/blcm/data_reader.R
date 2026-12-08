@@ -98,14 +98,13 @@ validate_training_column <- function(raw_input_data, training_column_name) {
 }
 
 validate_class_columns <- function(raw_input_data, class_column_prefix) {
-    class_col_names <- grep(paste0("^", class_column_prefix), colnames(raw_input_data))
-    if (length(class_col_names) == 0) {
+    class_columns <- get_prefixed_columns(raw_input_data, class_column_prefix)
+    if (ncol(class_columns) == 0) {
         stop("No class columns found.")
     }
     
 
     # check class columns for 0/1 values
-    class_columns <- raw_input_data[, class_col_names, drop = FALSE]
     for (class_col in class_columns) {
         if (!(all(class_col == 0 | class_col == 1))) {
             stop("Class column contains invalid values. (0 or 1 expected)")
@@ -122,10 +121,9 @@ validate_class_columns <- function(raw_input_data, class_column_prefix) {
 }
 
 validate_feature_columns <- function(raw_input_data, feature_column_prefix) {
-    feature_col_names <- grep(paste0("^", feature_column_prefix), colnames(raw_input_data))
-    if (length(feature_col_names) == 0) stop("No feature columns found using:", feature_column_prefix)
+    feature_columns <- get_prefixed_columns(raw_input_data, feature_column_prefix)
+    if (ncol(feature_columns) == 0) stop("No feature columns found using:", feature_column_prefix)
 
-    feature_columns <- raw_input_data[, feature_col_names, drop = FALSE]
     for (feature_col in feature_columns) {
         if (!(all(feature_col == 0 | feature_col == 1))) {
             stop("Feature column contains invalid values. (0 or 1 expected)")

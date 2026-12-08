@@ -21,6 +21,7 @@ argv <- commandArgs(trailingOnly = FALSE)
 root <- get_root(argv)
 #sourcing functionality
 source(file.path(root, "utils", "config_utils.R"))
+source(file.path(root, "utils", "utils.R"))
 source(file.path(root, "utils", "write_output_dirs.R"))
 source(file.path(root, "blcm", "data_reader.R"))
 source(file.path(root, "blcm", "pre_run_analysis.R"))
@@ -99,8 +100,7 @@ jags_parameters <- tryCatch({
     eta_table <- data.frame(sample_id = input_data[[config$DATA_META$id_column_name]],
                             training = input_data[[config$DATA_META$training_column_name]],
                             eta = parameters$eta)
-    class_columns <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
-    class_matrix <- as.matrix(input_data[, class_columns, drop = FALSE])
+    class_matrix <- as.matrix(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
     write.csv(eta_table, file.path(output_dirs$temp, "eta_vector.csv"), row.names = FALSE)
     write.csv(class_matrix, file.path(output_dirs$temp, "class_matrix.csv"), row.names = FALSE)
     write.csv(data.frame(parameters$Y), file.path(output_dirs$temp, "feature_matrix.csv"), row.names = FALSE)
@@ -155,10 +155,10 @@ pred_scores <- tryCatch({
 pred_scores_summary <- tryCatch({
     print("Summarizing prediction scores...")
     pred_score_summary <- generate_pred_scores(input_data = input_data,
-                                          features = jags_parameters$Y,
-                                          pred_scores = pred_scores,
-                                          test_data_indices = test_data_indices,
-                                          config = config)
+                                            features = jags_parameters$Y,
+                                            pred_scores = pred_scores,
+                                            test_data_indices = test_data_indices,
+                                            config = config)
     write.csv(pred_score_summary, file.path(output_dirs$results, "pred_scores_summary.csv"))
     pred_score_summary
 }, error = function(e) {
@@ -190,24 +190,36 @@ zoonotic_frac_summary <- tryCatch({
     stop("Error generating zoonotic fraction summary: ", conditionMessage(e))
 })
 
-validation_metrics <- tryCatch({
-  metrics <- generate_paper_metrics(input_data = input_data, 
-                                    pred_scores_raw = pred_scores, 
-                                    config = config, 
-                                    temp_dir = output_dirs$temp)
-
-  write.csv(metrics, file.path(output_dirs$temp, "validation_metrics.csv"), row.names = FALSE)
-  #write.csv(metrics$confusion$table, file.path(output_dirs$temp, "confusion_matrix.csv"), row.names = FALSE)
-  metrics
+tryCatch({
+    class_columns <- get_prefixed_columns(input_data, config$DATA_META$class_column_prefix, config$DATA_META$training_column_name, which = "test")
+    prediction_scores <- get_prefixed_columns(pred_scores, config$DATA_META$class_column_prefix)
+    generate_metrics(truth = class_columns,
+                     probabilities = prediction_scores,
+                     config = config,
+                     temp_dir = output_dirs$temp)
+    
+    
+        
+  print("metrics done")
 }, error = function(e) {
   warning("Error generating validation metrics: ", conditionMessage(e))
 })
 
+tryCatch({
+    print("Writing host mappings")
+    write_host_mappings(input_data = input_data, config = config, temp_dir = output_dirs$temp)
+}, error = function(e) {
+    warning("Error writing host mappings: ", conditionMessage(e))
+})
 
-write_host_mappings(input_data = input_data, config = config, temp_dir = output_dirs$temp)
-print("Generating prediction score histograms...")
-#generate histograms for the prediction scores summary
-generate_histograms(pred_scores_summary = pred_scores_summary, plots_dir = output_dirs$plots)
+tryCatch({
+    print("Generating prediction score histograms...")
+    #generate histograms for the prediction scores summary
+    generate_histograms(pred_scores_summary = pred_scores_summary, plots_dir = output_dirs$plots)
+}, error = function(e) {
+    warning("Error generating histograms: ", conditionMessage(e))
+})
+
 
 ###############################
 ###### Main process over ######

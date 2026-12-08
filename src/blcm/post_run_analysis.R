@@ -32,7 +32,7 @@ map_hosts_to_class_column_indices <- function(input_data, config) {
     # output:   list(human = c(1,2), chicken = c(3,4), pork = c(5))
     
     #TODO: rewrite this to be more robust or readable
-    class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
+    class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
     hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
 
     #get indices of class columns corresponding to each host
@@ -52,7 +52,7 @@ generate_isolate_source <- function(input_data, test_data_indices, config) {
     hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
 
     #if row value == 1 and column header matches a host, assign that host to the isolate_source
-    class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
+    class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
     test_class_columns <- input_data[test_data_indices, class_column_names, drop = FALSE]
 
     # Iterate over each test data isolate and assign the host based on class columns
@@ -81,9 +81,12 @@ write_host_mappings <- function(input_data = NULL, config = NULL, temp_dir = NUL
     host_indices <- map_hosts_to_class_column_indices(input_data = input_data, config = config)
     
     if (!is.null(temp_dir)) {
-        write.csv(unlist(grouped_columns), file = file.path(temp_dir, "grouped_columns.csv"))
+        grouped_columns <- stack(grouped_columns)
+        names(grouped_columns) <- c("group", "col")
+        write.csv(grouped_columns, file = file.path(temp_dir, "grouped_columns.csv"))
+
         
-        class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
+        class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
         hosts <- c(config$ANALYSIS$groups$human, config$ANALYSIS$groups$meat)
         host_column <- data.frame(host = character(), col = character())
         for (i in seq_along(host_indices)) {
@@ -99,7 +102,7 @@ write_host_mappings <- function(input_data = NULL, config = NULL, temp_dir = NUL
 
 generate_pred_scores_raw <- function(input_data, eta_samples, config) {
     test_data_indices <- which(input_data[[config$DATA_META$training_column_name]] == 0)
-    class_column_names <- names(input_data)[startsWith(names(input_data), config$DATA_META$class_column_prefix)]
+    class_column_names <- colnames(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
     n_classes <- length(class_column_names)
     # mat_test: cols = test samples, rows = MCMC samples (if n_test = 5 and n_iter = 100, there will be 5 columns and 100 rows)
     mat_test <- eta_samples[, test_data_indices, drop = FALSE]
