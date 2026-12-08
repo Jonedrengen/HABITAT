@@ -26,6 +26,7 @@ model_run_info <- data.frame(run_name = model_run_name,
                              model_size = model_size$size,
                              runtime_minutes = model_runtime$time_passed)                     
 ```
+
 - **Run name:** `r model_run_info$run_name`
 - **Report date:** `r format(model_run_info$date, "%d %b %Y")`
 - **Model size:** `r model_run_info$model_size`
@@ -75,7 +76,7 @@ summary <- data.frame(n_human = zoonotic_frac$n_human_test,
                       ci_high = round(zoonotic_frac$zoonotic_frac_ci_97.5,3))
 knitr::kable(summary,
               col.names = c("human_count",
-                            "est_fzec_prop",
+                            "fzec_prop",
                             "mean_probality_animal",
                             "ci_lower",
                             "ci_upper"),
