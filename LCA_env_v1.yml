@@ -20,3 +20,4 @@ dependencies:
   - r-treemapify
   - r-config
   - r-yardstick
+  - r-latexpdf

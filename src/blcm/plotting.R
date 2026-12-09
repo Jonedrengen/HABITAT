@@ -24,14 +24,14 @@ default_meat_hist_config <- list(
 )
 
 
-generate_hist <- function(Meat_pred_vector, hist_config = default_meat_hist_config, plots_dir = NULL) {
+generate_hist <- function(meat_pred_vector, hist_config = default_meat_hist_config, plots_dir = NULL) {
     #--------docstring----------
   # Creates a histogram of predicted food-animal origin. Isolates are grouped
   # as Human (Meat_pred <= 0.2), Indeterminate (> 0.2 and < 0.8), or
   # Food-animal (Meat_pred >= 0.8).
   #
   # Args:
-  #   Meat_pred_vector: Numeric vector of predicted food-animal origin probabilities.
+  #   meat_pred_vector: Numeric vector of predicted food-animal origin probabilities.
   #   hist_config: List containing histogram configuration (bin_width, x_label, y_label, title).
   #
   # Returns:
@@ -40,8 +40,8 @@ generate_hist <- function(Meat_pred_vector, hist_config = default_meat_hist_conf
     
     # this is a nested ifelse to categorize each prediction into Human, Indeterminate, or Animal based on thresholds
     # sorry...
-    group <- ifelse(Meat_pred_vector <= hist_config$human_threshold, hist_config$groups[1], 
-             ifelse(Meat_pred_vector >= hist_config$food_animal_threshold, hist_config$groups[3], hist_config$groups[2]))
+    group <- ifelse(meat_pred_vector <= hist_config$human_threshold, hist_config$groups[1], 
+             ifelse(meat_pred_vector >= hist_config$food_animal_threshold, hist_config$groups[3], hist_config$groups[2]))
     
     
     group               = factor(group, levels = hist_config$groups)
@@ -51,7 +51,7 @@ generate_hist <- function(Meat_pred_vector, hist_config = default_meat_hist_conf
     labels              = paste0(hist_config$groups, "\nn=", group_counts, " (", percentages, "%)")
 
     plot_data <- data.frame(
-        Meat_pred = Meat_pred_vector,
+        Meat_pred = meat_pred_vector,
         group = group
     )
 
@@ -93,7 +93,7 @@ generate_hist_by_species <- function(pred_scores_summary, hist_config = default_
         # subset the data for the current source and generate the histogram
         source_subset_indices <- which(pred_scores_summary$isolate_source == source)
         source_subset <- pred_scores_summary$meat_pred[source_subset_indices]
-        generate_hist(Meat_pred_vector = source_subset,
+        generate_hist(meat_pred_vector = source_subset,
                     hist_config = hist_config_current,
                     plots_dir = plots_dir)
     }
@@ -103,7 +103,7 @@ generate_histograms <- function(pred_scores_summary, plots_dir = NULL) {
     all_hist_config <- default_meat_hist_config
     all_hist_config$file_save_name <- paste0("all_", all_hist_config$file_save_name)
     all_hist_config$x_label <- paste0(all_hist_config$x_label, " (all)")
-    generate_hist(Meat_pred_vector = pred_scores_summary$meat_pred,
+    generate_hist(meat_pred_vector = pred_scores_summary$meat_pred,
                   hist_config = all_hist_config,
                   plots_dir = plots_dir)
 

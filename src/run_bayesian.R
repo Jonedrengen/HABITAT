@@ -100,10 +100,13 @@ jags_parameters <- tryCatch({
     eta_table <- data.frame(sample_id = input_data[[config$DATA_META$id_column_name]],
                             training = input_data[[config$DATA_META$training_column_name]],
                             eta = parameters$eta)
+    
     class_matrix <- as.matrix(get_prefixed_columns(input_data, config$DATA_META$class_column_prefix))
     write.csv(eta_table, file.path(output_dirs$temp, "eta_vector.csv"), row.names = FALSE)
     write.csv(class_matrix, file.path(output_dirs$temp, "class_matrix.csv"), row.names = FALSE)
     write.csv(data.frame(parameters$Y), file.path(output_dirs$temp, "feature_matrix.csv"), row.names = FALSE)
+    print(sprintf("class count: %d", ncol(class_matrix)))
+    print(sprintf("feature count: %d", ncol(parameters$Y)))
     parameters
 }, error = function(e) {
   stop("Error assembling JAGS data: ", conditionMessage(e))
