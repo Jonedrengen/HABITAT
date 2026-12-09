@@ -101,7 +101,8 @@ generate_pred_scores <- function(input_data, pred_scores, features, test_data_in
         human_pred      = rowSums(pred_scores[, human_columns, drop = FALSE]),
         meat_pred       = rowSums(pred_scores[, meat_columns, drop = FALSE]),
         Human_class     = ifelse(rowSums(pred_scores[, human_columns, drop = FALSE]) >= 0.8, 1, 0),
-        Indeterminate   = ifelse(rowSums(pred_scores[, human_columns, drop = FALSE]) < 0.8 & rowSums(pred_scores[, meat_columns, drop = FALSE]) < 0.8, 1, 0),
+        Indeterminate   = ifelse(rowSums(pred_scores[, human_columns, drop = FALSE]) < 0.8 &
+                                        rowSums(pred_scores[, meat_columns, drop = FALSE]) < 0.8, 1, 0),
         Meat_class      = ifelse(rowSums(pred_scores[, meat_columns, drop = FALSE]) >= 0.8, 1, 0),
         other_pred      = rowSums(pred_scores[, !(colnames(pred_scores) %in% c(meat_columns, human_columns)), drop = FALSE]),
         features[test_data_indices, , drop = FALSE]
@@ -138,7 +139,9 @@ generate_CIs_FZEC_pred_scores <- function(input_data, pred_scores_summary, test_
     n_iter <- nrow(pi_samples)
     n_test <- length(test_data_indices)
     n_species <- length(species_list)
-    species_prob_mcmc <- array(NA_real_, dim = c(n_iter, n_test, n_species), dimnames = list(NULL, NULL, names(species_list)))
+    species_prob_mcmc <- array(NA_real_,
+                              dim = c(n_iter, n_test, n_species),
+                              dimnames = list(NULL, NULL, names(species_list)))
     human_prob_mcmc   <- matrix(NA_real_, nrow = n_iter, ncol = n_test)
     animal_prob_mcmc  <- matrix(NA_real_, nrow = n_iter, ncol = n_test)
 
@@ -246,8 +249,8 @@ summarize_rhat <- function(bugs_summary_table) {
                                thirdQ = round(rhat_summary_table[["3rd Qu."]], 5),
                                max = round(rhat_summary_table[["Max."]], 5))
     
-    for (i in 1:ncol(rhat_summary)) {
-        if (rhat_summary[1,i] > 1.1) warning("Rhat above 1.1 for column: ", i)
+    for (i in seq_len(ncol(rhat_summary))) {
+        if (rhat_summary[1, i] > 1.1) warning("Rhat above 1.1 for column: ", i)
     }
 
     return(rhat_summary)

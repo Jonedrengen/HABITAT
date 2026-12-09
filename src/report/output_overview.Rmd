@@ -76,8 +76,8 @@ summary <- data.frame(n_human = zoonotic_frac$n_human_test,
                       ci_high = round(zoonotic_frac$zoonotic_frac_ci_97.5,3))
 knitr::kable(summary,
               col.names = c("human_count",
-                            "fzec_prop",
-                            "mean_probality_animal",
+                            "fzec_prob",
+                            "mean_prob_animal",
                             "ci_lower",
                             "ci_upper"),
               caption = "`zoonotic fraction`")
