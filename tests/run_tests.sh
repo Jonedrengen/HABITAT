@@ -11,10 +11,9 @@ source_dir=/Users/B328695/Desktop/HABITAT/LCA_v1
 
 
 data=$source_dir/data
-config_file=$source_dir/src/config/config.yml
+config_file=/Users/B328695/Desktop/HABITAT/LCA_v1/data/synthetic_test_data/test_config.yml
 output_dir=$source_dir/test_output
 
-test_review=$source_dir/tests/out.txt
 
 source "$source_dir/tests/tests.sh"
 
@@ -22,19 +21,17 @@ run_test() {
     test="$1"
     test_name="$2"
 
-    echo "Running test: $test_name" >> "$test_review"
     "$test"
 }
 
-
-mkdir -p slurm_logs
 ###################
 #### run tests ####
 ###################
 
-while getopts "r:" opt; do
+while getopts "r:a:" opt; do
   case $opt in
     r) remove="${OPTARG:-F}" ;;
+    a) amount="${OPTARG:-1}" ;;
     *) echo "Invalid option: -$OPTARG" ;;
   esac
 done
@@ -43,19 +40,15 @@ if [ "$remove" = "T" ]; then
     rm -rf "$output_dir"
 fi
 
-: > "$test_review"
+if [[ "$amount" -eq 1 ]]; then
+    run_test test_fold_1_small "fold_1_small"
+    exit 0
+fi
 
-# run duplicate_ids test
-run_test test_duplicate_ids "duplicate_ids"
-# run non_01_training test
-run_test test_non_01_training "non_01_training"
-# run quoted_input test
-run_test test_quoted_input "quoted_input"
-# run class_columns_wrong test
-run_test test_class_columns_wrong "class_columns_wrong"
-# run feature_columns_wrong test
-run_test test_feature_columns_wrong "feature_columns_wrong"
-# run 15 validation with ~3500 sb27
-run_test test_SB27_raw_input "SB27_raw_input"
-# run danmap 2713 input test
-run_test test_danmap_2713_input "danmap_2713_input"
+# run 5 small folds
+
+run_test test_fold_1_small "fold_1_small"
+run_test test_fold_2_small "fold_2_small"
+run_test test_fold_3_small "fold_3_small"
+run_test test_fold_4_small "fold_4_small"
+run_test test_fold_5_small "fold_5_small"

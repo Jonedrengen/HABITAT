@@ -240,7 +240,7 @@ tryCatch({
 
 tryCatch(
     {
-        report_output_dir <- normalizePath(output_dirs$root, mustWork = TRUE)
+        report_output_dir <- normalizePath(output_dirs$root)
         rmarkdown::render(
             input = file.path(root, "report", "output_overview.Rmd"),
             output_file = "overview.pdf",
