@@ -7,6 +7,7 @@ suppressPackageStartupMessages(library(optparse))
 suppressPackageStartupMessages(library(ggplot2))
 suppressPackageStartupMessages(library(dplyr))
 suppressPackageStartupMessages(library(yardstick))
+suppressPackageStartupMessages(library(latexpdf))
 
 #get dir of the script
 get_root <- function(argv) {
@@ -59,11 +60,13 @@ model_file <- file.path(root, "model", "model.bug")
 #read config and save a copy in output
 config <- tryCatch({
     print("Reading config...")
-    read_config(config_file)
+    config <- read_config(config_file)
+    file.copy(config_file, file.path(output_dirs$temp, paste0(Sys.Date(), "_config.yml")))
+    config
 }, error = function(e) {
     stop("Error reading config: ", conditionMessage(e))
 })
-file.copy(config_file, file.path(output_dirs$temp, paste0(Sys.Date(), "_config.yml")))
+
 
 print(sprintf("Starting Bayesian analysis at %s", start_time))
 ##########################################
@@ -109,18 +112,17 @@ jags_parameters <- tryCatch({
     print(sprintf("feature count: %d", ncol(parameters$Y)))
     parameters
 }, error = function(e) {
-  stop("Error assembling JAGS data: ", conditionMessage(e))
+  stop("[ERROR] assembling JAGS data: ", conditionMessage(e))
 })
 
 #count features per column for training and test data
 tryCatch({
-    print("Counting features...")
     training_features_counts <- count_feature_proportions(feature_matrix = jags_parameters$Y[training_data_indices, , drop = FALSE])
     write.csv(training_features_counts, file.path(output_dirs$temp, "training_feature_counts.csv"), row.names = FALSE)
     test_features_counts <- count_feature_proportions(feature_matrix = jags_parameters$Y[test_data_indices, , drop = FALSE])
     write.csv(test_features_counts, file.path(output_dirs$temp, "test_feature_counts.csv"), row.names = FALSE)
 }, error = function(e) {
-  stop("Error counting features: ", conditionMessage(e))
+  stop("[ERROR] counting features: ", conditionMessage(e))
 })
 
 model_output <- tryCatch({
@@ -130,7 +132,7 @@ model_output <- tryCatch({
     write.csv(model_results$model_size, file.path(output_dirs$temp, "model_size.csv"), row.names = FALSE)
     model_results
 }, error = function(e) {
-  stop("Error running model: ", conditionMessage(e))
+  stop("[ERROR] running model: ", conditionMessage(e))
 })
 
 rhat_summary <- tryCatch({
@@ -140,7 +142,7 @@ rhat_summary <- tryCatch({
     print(rhat_summary)
     rhat_summary
 }, error = function(e) {
-    stop("Error summarizing Rhat: ", conditionMessage(e))
+    stop("[ERROR] summarizing Rhat: ", conditionMessage(e))
 })
 
 
@@ -152,20 +154,20 @@ pred_scores <- tryCatch({
     write.csv(scores, file.path(output_dirs$results, "pred_scores_raw.csv"), row.names = TRUE)
     scores
 }, error = function(e) {
-    stop("Error generating raw prediction scores: ", conditionMessage(e))
+    stop("[ERROR] generating raw prediction scores: ", conditionMessage(e))
 })
 
 pred_scores_summary <- tryCatch({
     print("Summarizing prediction scores...")
     pred_score_summary <- generate_pred_scores(input_data = input_data,
-                                            features = jags_parameters$Y,
-                                            pred_scores = pred_scores,
-                                            test_data_indices = test_data_indices,
-                                            config = config)
+                                               features = jags_parameters$Y,
+                                               pred_scores = pred_scores,
+                                               test_data_indices = test_data_indices,
+                                               config = config)
     write.csv(pred_score_summary, file.path(output_dirs$results, "pred_scores_summary.csv"))
     pred_score_summary
 }, error = function(e) {
-    stop("Error summarizing prediction scores: ", conditionMessage(e))
+    stop("[ERROR] summarizing prediction scores: ", conditionMessage(e))
 })
 
 #FZEC summary as per Dan's implementation
@@ -180,7 +182,7 @@ ci_fzec_return_list <- tryCatch({
     write.csv(fzec_results$ci_fzec_results, file.path(output_dirs$more_results, "pred_scores_CIs_FZEC.csv"), row.names = FALSE)
     fzec_results
 }, error = function(e) {
-    stop("Error generating FZEC summary: ", conditionMessage(e))
+    stop("[ERROR] generating FZEC summary: ", conditionMessage(e))
 })
 
 zoonotic_frac_summary <- tryCatch({
@@ -190,7 +192,7 @@ zoonotic_frac_summary <- tryCatch({
     write.csv(zoonotic_summary, file.path(output_dirs$more_results, "zoonotic_frac_summary.csv"), row.names = FALSE)
     zoonotic_summary
 }, error = function(e) {
-    stop("Error generating zoonotic fraction summary: ", conditionMessage(e))
+    stop("[ERROR] generating zoonotic fraction summary: ", conditionMessage(e))
 })
 
 tryCatch({
@@ -206,14 +208,14 @@ tryCatch({
     
     print("metrics done")
 }, error = function(e) {
-  warning("Error generating validation metrics: ", conditionMessage(e))
+  warning("[WARNING] generating validation metrics: ", conditionMessage(e))
 })
 
 tryCatch({
     print("Writing host mappings")
     write_host_mappings(input_data = input_data, config = config, temp_dir = output_dirs$temp)
 }, error = function(e) {
-    warning("Error writing host mappings: ", conditionMessage(e))
+    warning("[WARNING] writing host mappings: ", conditionMessage(e))
 })
 
 tryCatch({
@@ -221,7 +223,7 @@ tryCatch({
     #generate histograms for the prediction scores summary
     generate_histograms(pred_scores_summary = pred_scores_summary, plots_dir = output_dirs$plots)
 }, error = function(e) {
-    warning("Error generating histograms: ", conditionMessage(e))
+    warning("[WARNING] generating histograms: ", conditionMessage(e))
 })
 
 
@@ -237,7 +239,7 @@ tryCatch({
     print(time_message)
     write.csv(data.frame(time_passed = time_passed), file.path(output_dirs$temp, "runtime.csv"), row.names = FALSE)
 }, error = function(e) {
-    warning("Error calculating runtime: ", conditionMessage(e))
+    warning("[WARNING] calculating runtime: ", conditionMessage(e))
 })
 
 
@@ -253,7 +255,7 @@ tryCatch(
         print("Report rendered.")
     },
     error = function(error) {
-        warning("Report not rendered: ", conditionMessage(error))
+        warning("[WARNING] Report not rendered: ", conditionMessage(error))
     }
 )
 
