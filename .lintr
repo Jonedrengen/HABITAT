@@ -1,0 +1,8 @@
+linters: linters_with_defaults(
+    line_length_linter = line_length_linter(120),
+    indentation_linter = NULL,
+    object_name_linter = object_name_linter(),
+    regex_linter = NULL,
+    return_linter = NULL,
+    trailing_whitespace_linter = NULL
+  )
